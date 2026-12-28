@@ -17,6 +17,14 @@ python -S -m inverse_witness.cli llm-check mimo_data-0001-nominal-aware "What do
 
 Give the model the request's system message, evidence, question and response schema. Save its JSON response to the second file. A rejected claim returns a structured reason and a nonzero exit. Run from the checkout or specify the certificate catalog with --catalog. The catalog is a trusted local input owned by the integrator. Check the release manifest and raw measurement replay when installing a catalog.
 
+For resilience to a missing primary file, pass a `MirroredCatalog(primary, mirror, pins)`
+to `execute_tool`, `ask`, or `run_claim_job` in place of the catalog path. The host
+supplies the expected SHA-256 of each compressed bundle, keyed by filename.
+The replay configuration records the pins used in this experiment. Use a
+mirror in a separate failure domain and keep the pins in trusted host configuration.
+A missing primary file triggers one lookup in the mirror. A mismatched pin,
+invalid proof, or absent file in both copies blocks the claim.
+
 ~~~python
 from inverse_witness.llm_tool import ask
 from inverse_witness.llm_jobs import Attempt, Ledger, run_claim_job
@@ -48,16 +56,16 @@ The tool uses case-ID retrieval and exact checking as a narrow retrieval-augment
 
 ## Stakeholder acceptance criteria
 
-Initial thresholds below are engineering defaults for review. A release requires separate acceptance of quality, operational and evidence gates.
+The requested minimum is 93% for both correct encoded responses and provider completion. Each uses all scheduled requests for its denominator. A release requires separate acceptance of quality, operational and evidence gates.
 
 | Stakeholder | Gate | Result |
 |---|---|---|
 | Research | Zero unsupported claims accepted in the declared replay | Pass, 0/640 |
-| Tool users | At least 90% of requests return a correct encoded result | Pass, 618/640 |
-| Operations | Provider returns a usable response envelope on at least 93% of all scheduled requests | Hold, 587/640 (91.7%) |
-| Operations | Simulated request p95 provider service time at most 4,000 ms | Pass overall, 2,543 ms. Final phase reaches 4,800 ms |
-| Finance | Known billing for each request and mean at most 2,500 micro-USD | Hold, 23 unknown-cost requests |
-| Maintainers | All declared defensive checks pass | Pass, 28/28 |
+| Tool users | At least 93% of requests return a correct encoded result | Pass, 640/640 |
+| Operations | Provider completes on at least 93% of all scheduled requests | Pass overall, 607/640 (94.8%). Final phase falls to 91.1% |
+| Operations | Simulated request p95 provider service time at most 4,000 ms | Pass overall, 2,639 ms. Final phase reaches 4,800 ms |
+| Finance | Known billing for each request and mean at most 2,500 micro-USD | Hold, 25 unknown-cost requests |
+| Maintainers | All declared defensive checks pass | Pass, 32/32 |
 | Domain reviewers | Independently labeled scientific tool answers for the intended users | Pending |
 | Product and operations | Live usage, telemetry, feedback and a randomized rollout | Pending |
 
@@ -65,21 +73,22 @@ Provider completion is counted over all scheduled requests, including retrieval 
 
 ## 90-day experiment
 
-Each of the 640 existing case bundles is replayed once per arm in a deterministic shuffled schedule, with the same transport and response disturbances per case. Days 1–30 use nominal traffic. Days 31–60 raise the injected response fault rate and introduce missing retrievals. Days 61–90 continue retrieval faults and degrade the simulated provider. Measurements and proofs come from the acquisition study. Calendar, outages, response faults, cost, service time and feedback are simulated. There are 32 correlated acquisition windows across two records.
+Each of the 640 existing case bundles is replayed once per arm in a deterministic shuffled schedule, with the same transport and response disturbances per case. Days 1–30 use nominal traffic. Days 31–60 raise the injected response fault rate and introduce missing primary files. Days 61–90 continue primary retrieval faults and degrade the simulated provider. The mirror is available during primary misses in this experiment. Measurements and proofs come from the acquisition study. Calendar, outages, response faults, cost, service time and feedback are simulated. There are 32 correlated acquisition windows across two records.
 
 | Arm | Correct encoded responses | Unsupported accepts | Withheld | Simulated p95 service |
 |---|---:|---:|---:|---:|
 | A, parse only, one attempt | 439/640 | 68 | 133 | 2,506 ms |
 | B, grounded prompt, exact gate, bounded retries | 484/640 | 0 | 156 | 2,543 ms |
 | B plus verified fallback | 618/640 | 0 | 22 | 2,543 ms |
+| Verified fallback plus pinned mirror | 640/640 | 0 | 0 | 2,639 ms |
 
-The final arm gains **28.0 percentage points** in correct encoded responses over A. The paired 95% percentile bootstrap interval is **25.2 to 31.1 points**, resampling the 32 windows, with the same case and disturbance kept paired. The unsupported-accept difference is **−10.6 points** with interval **−13.4 to −8.0 points**. These quantify variation within the replay, with two underlying acquisitions and no live-user inference. Prompt wording, verification, retries and fallback change in stages. The replay uses the same injected response faults in every arm, so it cannot isolate effects of prompt wording.
+The final arm gains **31.4 percentage points** in correct encoded responses over A. The paired 95% percentile bootstrap interval is **28.1 to 35.0 points**, resampling the 32 windows, with the same case and disturbance kept paired. The unsupported-accept difference is **−10.6 points** with interval **−13.4 to −8.0 points**. These quantify variation within the replay, with two underlying acquisitions and no live-user inference. Prompt wording, verification, retries and fallback change in stages. The replay uses the same injected response faults in every arm, so it cannot isolate effects of prompt wording.
 
-The parse-only arm accepted 68 wrong or unsupported claims. The strict gate removed those accepts while leaving 156 requests without a model-backed answer. Verified fallback recovered 134, including 23 uncertain provider attempts. The remaining 22 had missing evidence and could not produce a verified answer. The final provider degradation phase had an 87.3% provider completion rate and p95 of 4,800 ms. This phase remains an operations failure despite verified fallback.
+The parse-only arm accepted 68 wrong or unsupported claims. The strict gate removed those accepts while leaving 156 requests without a model-backed answer. Verified fallback recovered 134, including 23 uncertain provider attempts. The pinned mirror restored the 22 missing primary files, and 20 of those requests completed at the provider. The other two returned the verified fallback. This raised overall provider completion from 587/640 to 607/640, with the original denominator. In the final degradation phase, provider completion was 194/213 (91.1%) and p95 was 4,800 ms. The phase still misses both operations thresholds.
 
 The JSON report includes daily and phase summaries, acquisition-fault slices, reason counts, paired comparisons and explicit release gates. The CSV keeps individual outcomes, provenance IDs, attempt counts and telemetry. Feedback is generated from simulation outcomes and persisted for actual dispatched task IDs. Retrieval misses are retained in the event ledger. Actual user feedback enters through record_feedback.
 
-The 28 defensive checks cover incorrect bounds, stale or foreign IDs, scope overclaims, malformed and oversized JSON, duplicate keys, nonfinite values, extra action fields, fake-secret reflection, missing and tampered evidence, wrong objective binding, reference-label isolation, biased judge outputs, retry idempotency, interrupted reservations and conflicting feedback. Concurrency is separately tested. These checks exercise the local interface and mock adapters.
+The 32 defensive checks cover incorrect bounds, stale or foreign IDs, scope overclaims, malformed and oversized JSON, duplicate keys, nonfinite values, extra action fields, fake-secret reflection, missing and tampered evidence, wrong objective binding, reference-label isolation, biased judge outputs, retry idempotency, interrupted reservations and conflicting feedback. Mirror checks exercise recovery, loss of both copies and corruption of either copy. Concurrency is separately tested. These checks exercise the local interface and mock adapters.
 
 ## LLM judging and human labels
 

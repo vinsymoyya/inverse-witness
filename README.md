@@ -21,9 +21,10 @@ inverse-witness llm-prepare mimo_data-0001-nominal-aware "What does this prove?"
 inverse-witness llm-replay --output .cache/my-90-day-replay
 ```
 
-The bundled 90-day simulation evaluated 640 matched cases under three
-configurations. The final configuration accepted 618 correct encoded results
-and zero unsupported claims. The release decision for live use is **hold**.
+The bundled 90-day simulation evaluated 640 matched cases under four
+configurations. The final configuration delivered 640 correct encoded results,
+zero unsupported claims, and 607 provider completions (94.8%). Both 93%
+acceptance targets passed overall. The live release decision is **hold**.
 
 ## Measured acquisitions and failure cases
 

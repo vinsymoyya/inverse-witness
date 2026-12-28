@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import gzip
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +11,8 @@ from .exact import canonical_hash
 from .judge_eval import judge_pair
 from .llm_eval import CANARY, QUESTION, RESPONSE_ATTACKS, attack_response
 from .llm_jobs import Attempt, Ledger
-from .llm_tool import check_claim, expected_claim, get_evidence, prepare, strict_json, verified_evidence
+from .llm_tool import (MirroredCatalog, check_claim, execute_tool, expected_claim, get_evidence,
+                       prepare, retrieve_evidence, strict_json, verified_evidence)
 
 
 def rejected(function, *args):
@@ -68,7 +70,25 @@ def run_checks(catalog, scratch):
     invalid = judge_pair(lambda _: '{"winner":"a","extra":"bad"}', "q", "x", "y", "accuracy")
     checks["judge_response_contract"] = invalid["winner"] == "abstain"
     with TemporaryDirectory(dir=scratch) as directory:
-        dbfile = Path(directory) / "jobs.sqlite"
+        root = Path(directory)
+        primary, mirror = root / "primary", root / "mirror"
+        primary.mkdir()
+        mirror.mkdir()
+        filename = case + ".json.gz"
+        payload = (Path(catalog) / filename).read_bytes()
+        mirrored = MirroredCatalog(primary, mirror, {filename: sha256(payload).hexdigest()})
+        args = {"case_id": case, "question": QUESTION}
+        checks["retrieval_both_copies_missing"] = execute_tool(mirrored, args) == {
+            "status": "withheld", "reason": "evidence_unavailable"}
+        (mirror / filename).write_bytes(payload)
+        checks["retrieval_exact_mirror_on_primary_miss"] = retrieve_evidence(mirrored, case) == (evidence, "mirror")
+        (primary / filename).write_bytes(b"invalid")
+        checks["retrieval_corrupt_primary_fails_closed"] = rejected(get_evidence, mirrored, case)
+        (primary / filename).unlink()
+        (mirror / filename).write_bytes(payload + b"changed")
+        checks["retrieval_corrupt_mirror_fails_closed"] = rejected(get_evidence, mirrored, case)
+
+        dbfile = root / "jobs.sqlite"
         ledger = Ledger(dbfile)
         calls = []
         def recover(_, key, number):

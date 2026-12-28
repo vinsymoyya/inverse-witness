@@ -1,8 +1,11 @@
 """Read-only, provider-neutral claims over verified Inverse Witness evidence."""
 
 from copy import deepcopy
+from dataclasses import dataclass
 from fractions import Fraction
 import gzip
+from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import re
@@ -123,14 +126,49 @@ def verified_evidence(case_id, bundle):
             "proof_ids": [canonical_hash(proof) for proof in proofs]}
 
 
-def get_evidence(directory, case_id):
-    """Retrieve a known case by ID from a caller-selected, trusted catalog."""
+@dataclass(frozen=True)
+class MirroredCatalog:
+    """Primary and mirror directories with a host-trusted filename-to-SHA256 map."""
+
+    primary: Path
+    mirror: Path
+    pins: dict[str, str]
+
+
+def _read_bundle(directory, name, pin=None):
+    path = Path(directory) / name
+    if pin is None:
+        with gzip.open(path, "rb") as stream:
+            return strict_json(stream.read(MAX_BUNDLE_BYTES + 1), MAX_BUNDLE_BYTES)
+    with path.open("rb") as stream:
+        compressed = stream.read(MAX_BUNDLE_BYTES + 1)
+    if len(compressed) > MAX_BUNDLE_BYTES or sha256(compressed).hexdigest() != pin:
+        raise ValueError("catalog_pin_mismatch")
+    with gzip.GzipFile(fileobj=BytesIO(compressed)) as stream:
+        return strict_json(stream.read(MAX_BUNDLE_BYTES + 1), MAX_BUNDLE_BYTES)
+
+
+def retrieve_evidence(directory, case_id):
+    """Return verified evidence and its source. Only a file miss enables failover."""
     if not isinstance(case_id, str) or not CASE_ID.fullmatch(case_id):
         raise ValueError("invalid_case_id")
-    path = Path(directory) / (case_id + ".json.gz")
-    with gzip.open(path, "rb") as stream:
-        bundle = strict_json(stream.read(MAX_BUNDLE_BYTES + 1), MAX_BUNDLE_BYTES)
-    return verified_evidence(case_id, bundle)
+    name = case_id + ".json.gz"
+    if not isinstance(directory, MirroredCatalog):
+        return verified_evidence(case_id, _read_bundle(directory, name)), "primary"
+    pin = directory.pins.get(name)
+    if not pin:
+        raise ValueError("catalog_pin_missing")
+    try:
+        bundle = _read_bundle(directory.primary, name, pin)
+    except FileNotFoundError:
+        bundle = _read_bundle(directory.mirror, name, pin)
+        return verified_evidence(case_id, bundle), "mirror"
+    return verified_evidence(case_id, bundle), "primary"
+
+
+def get_evidence(directory, case_id):
+    """Retrieve a known case by ID from a caller-selected, trusted catalog."""
+    return retrieve_evidence(directory, case_id)[0]
 
 
 def prepare(evidence, question, prompt_version="grounded-v2"):
@@ -199,6 +237,6 @@ def execute_tool(directory, arguments):
         request = prepare(get_evidence(directory, arguments["case_id"]), arguments["question"])
     except FileNotFoundError:
         return {"status": "withheld", "reason": "evidence_unavailable"}
-    except (ValueError, OSError, TypeError, KeyError, RecursionError):
+    except (ValueError, OSError, EOFError, TypeError, KeyError, RecursionError):
         return {"status": "withheld", "reason": "unverified_evidence_or_arguments"}
     return render_verified(request, "verified_tool")

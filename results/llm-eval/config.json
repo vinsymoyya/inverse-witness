@@ -1,5 +1,5 @@
 {
-  "schema": "inverse-witness.replay.v2",
+  "schema": "inverse-witness.replay.v3",
   "seed": 2719,
   "days": 90,
   "catalog_sha256": {
@@ -645,7 +645,7 @@
     "second_order_data-0188-stale_sample-naive.json.gz": "042b7705584cadca9facd1e7fdccacd43ba349b490b7e61ebd9fd0a71465ec93"
   },
   "thresholds": {
-    "useful_correct_rate_min": 0.9,
+    "useful_correct_rate_min": 0.93,
     "unsupported_accepts_max": 0,
     "availability_min": 0.93,
     "p95_service_ms_max": 4000,
@@ -675,8 +675,10 @@
   "arm_revisions": {
     "baseline": "baseline-v1/parse-only/one-attempt",
     "grounded": "grounded-v2/exact-gate/three-attempts",
-    "fallback": "grounded-v2/exact-gate/three-attempts/verified-fallback"
+    "fallback": "grounded-v2/exact-gate/three-attempts/verified-fallback",
+    "mirrored": "grounded-v2/exact-gate/three-attempts/verified-fallback/pinned-mirror"
   },
+  "retrieval_fault": "same scheduled primary misses as v2; mirror remains available",
   "telemetry_basis": "synthetic_service_and_cost",
   "feedback_basis": "synthetic"
 }

@@ -6,7 +6,7 @@ from threading import Event
 import unittest
 
 from inverse_witness.judge_eval import agreement, judge_pair
-from inverse_witness.llm_eval import summarize
+from inverse_witness.llm_eval import release_gates, summarize
 from inverse_witness.llm_jobs import Attempt, Ledger, run_claim_job
 from inverse_witness.llm_tool import ask, execute_tool, expected_claim, get_evidence, prepare
 from inverse_witness.redteam import run_checks
@@ -97,6 +97,18 @@ class ToolTests(unittest.TestCase):
 
 
 class JudgeTests(unittest.TestCase):
+    def test_acceptance_floor_keeps_all_scheduled_requests(self):
+        summary = {"requests": 640, "useful_correct": 595, "provider_completed": 595,
+                   "unsupported_accepts": 0, "p95_service_ms": 3000,
+                   "requests_with_unknown_cost": 0, "mean_known_cost_microusd": 2000}
+        below = release_gates(summary, {"declared_check": True})
+        self.assertFalse(below["user_utility"])
+        self.assertFalse(below["operations_availability"])
+        at_floor = release_gates(dict(summary, useful_correct=596, provider_completed=596),
+                                 {"declared_check": True})
+        self.assertTrue(at_floor["user_utility"])
+        self.assertTrue(at_floor["operations_availability"])
+
     def test_order_conflict_abstains_and_counts_as_error(self):
         verdict = judge_pair(lambda _: '{"winner":"a"}', "question", "one", "two", "accuracy")
         result = agreement([
