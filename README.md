@@ -8,6 +8,23 @@ Inverse Witness is a small physics–math research toolkit for bounded linear in
 
 **Research status:** synthetic pilot plus a measured-acquisition failure study, external scientific review pending. The theory builds on strict bounds, optimal recovery and worst-case sensor design. Accurate reconstruction across real acquisitions is not established.
 
+## Use as a tool from an LLM
+
+Retrieve a measured-acquisition case, verify its proof, and prepare a structured
+request for any LLM adapter. Accept only claims bound to the exact evidence.
+The Python API can return the verified result when the model fails, and a
+SQLite job ledger records retries and feedback. See the
+[integration and evaluation guide](paper/LLM_EVALUATION.md).
+
+```bash
+inverse-witness llm-prepare mimo_data-0001-nominal-aware "What does this prove?"
+inverse-witness llm-replay --output .cache/my-90-day-replay
+```
+
+The bundled 90-day simulation evaluated 640 matched cases under three
+configurations. The final configuration accepted 618 correct encoded results
+and zero unsupported claims. The release decision for live use is **hold**.
+
 ## Measured acquisitions and failure cases
 
 The [new study](paper/ACQUISITION_STUDY.md) uses **800 original rows from two public TCLab hardware records**, with pinned source hashes and an Apache 2.0 data license. It evaluates 640 correlated replay cases across calibration errors, missing samples, quantization, saturation, clock errors, channel swaps and stale readings. Injected faults are labeled separately from the original measured data.

@@ -14,6 +14,15 @@ Original measurements are never replaced by generated temperatures. Added gain, 
 
 The empirical ARX residual envelope is not a verified instrument or model-discrepancy bound. The negative-results study retains inconsistent acquisitions, broad uninformative bounds, and bounded intervals excluding the logged mean. A feasible interval or mean coverage does not establish correct calibration or a valid full-state model. No new measurement selected by the minimax policy was acquired on hardware.
 
+## LLM evaluation data
+
+The 90-day replay reuses the measured case bundles with simulated calendar,
+provider behavior, billing, and feedback. A separate artifact contains only
+pair identifiers, vote counts, and normalized labels derived from LMSYS
+MT-Bench human and GPT-4 judgments, under CC BY 4.0. The original conversations
+and raw label files are excluded from the repository. See the
+[LLM evaluation guide](paper/LLM_EVALUATION.md) for provenance, scope, and hashes.
+
 ## Original synthetic pilot
 
 The 16-dimensional source box is a physical assumption in nondimensional units. The heat example assumes piecewise-constant sources, exact boundary conditions, unit coefficients and specified sensor locations. The resistor example assumes exact unit conductances and known grounding. Noise is bounded and generated independently within its budget. Data do not validate any real instrument, diagnostic task or material.

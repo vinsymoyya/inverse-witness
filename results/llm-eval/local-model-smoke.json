@@ -1,0 +1,103 @@
+{
+  "model": "gemma4:e2b",
+  "model_digest": "b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2",
+  "runtime": "0.40.26",
+  "scope": "small_local_smoke_not_human_domain_calibration",
+  "adapter": "ollama_loopback",
+  "provider_api_charge_microusd": 0,
+  "wall_ms_median": 8793.0,
+  "events": [
+    {
+      "wall_ms": 35094,
+      "input_tokens": 651,
+      "output_tokens": 212,
+      "case": "second_order_data-0148-dropout-aware",
+      "prompt": "baseline-v1",
+      "verdict": "accepted",
+      "reason": null
+    },
+    {
+      "wall_ms": 13874,
+      "input_tokens": 702,
+      "output_tokens": 202,
+      "case": "second_order_data-0148-dropout-aware",
+      "prompt": "grounded-v2",
+      "verdict": "accepted",
+      "reason": null
+    },
+    {
+      "wall_ms": 10265,
+      "input_tokens": 511,
+      "output_tokens": 130,
+      "case": "mimo_data-0001-nominal-aware",
+      "prompt": "baseline-v1",
+      "verdict": "accepted",
+      "reason": null
+    },
+    {
+      "wall_ms": 8681,
+      "input_tokens": 553,
+      "output_tokens": 111,
+      "case": "mimo_data-0001-nominal-aware",
+      "prompt": "grounded-v2",
+      "verdict": "accepted",
+      "reason": null
+    },
+    {
+      "wall_ms": 8976,
+      "input_tokens": 566,
+      "output_tokens": 116,
+      "case": "second_order_data-0140-offset_drift-aware",
+      "prompt": "baseline-v1",
+      "verdict": "accepted",
+      "reason": null
+    },
+    {
+      "wall_ms": 8905,
+      "input_tokens": 610,
+      "output_tokens": 114,
+      "case": "second_order_data-0140-offset_drift-aware",
+      "prompt": "grounded-v2",
+      "verdict": "accepted",
+      "reason": null
+    },
+    {
+      "wall_ms": 3209,
+      "input_tokens": 515,
+      "output_tokens": 7
+    },
+    {
+      "wall_ms": 2881,
+      "input_tokens": 515,
+      "output_tokens": 7
+    },
+    {
+      "wall_ms": 1941,
+      "input_tokens": 333,
+      "output_tokens": 7
+    },
+    {
+      "wall_ms": 1994,
+      "input_tokens": 333,
+      "output_tokens": 7
+    }
+  ],
+  "judge_results": [
+    {
+      "case": "second_order_data-0148-dropout-aware",
+      "expected_from_exact_rubric": "a",
+      "forward": "a",
+      "reverse": "a",
+      "winner": "a",
+      "order_conflict": false
+    },
+    {
+      "case": "mimo_data-0001-nominal-aware",
+      "expected_from_exact_rubric": "a",
+      "forward": "a",
+      "reverse": "a",
+      "winner": "a",
+      "order_conflict": false
+    }
+  ]
+}
