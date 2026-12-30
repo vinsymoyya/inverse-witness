@@ -41,7 +41,7 @@ def main():
     else:
         # Match the release's eol=lf Git contract before hashing generated text.
         for path in files():
-            if path.suffix.lower() not in {".gz", ".png", ".pdf"} and not path.is_relative_to(ROOT / "data/tclab_apmonitor"):
+            if path.suffix.lower() not in {".gz", ".png", ".pdf", ".gif"} and not path.is_relative_to(ROOT / "data/tclab_apmonitor"):
                 content = path.read_bytes()
                 normalized = content.replace(b"\r\n", b"\n")
                 if normalized != content:

@@ -4,9 +4,15 @@
 
 Inverse Witness is a small physics–math research toolkit for bounded linear inverse problems. It returns conflicting admissible source fields, a checked interval for the quantity you care about, and a minimax choice among candidate next measurements.
 
-![Two admissible sources explain the current thermometers; candidate next sensors are ranked by remaining ambiguity](assets/ambiguity-demo.png)
+![Workflow from calibrated readings to exact certificates, a query interval or inconsistency, and next measurement or LLM use](assets/workflow-overview.png)
 
 **Research status:** synthetic pilot plus a measured-acquisition failure study, external scientific review pending. The theory builds on strict bounds, optimal recovery and worst-case sensor design. Accurate reconstruction across real acquisitions is not established.
+
+## How the next measurement helps
+
+![Animation showing two sources consistent with a sum reading, selection of a direct sensor, and narrowing the certified interval from 0–1 to 0.30–0.40](assets/sensor-design-walkthrough.gif)
+
+In this synthetic example, the first reading constrains the sum of two source strengths. Both extreme values of the first source still fit. Inverse Witness picks a direct measurement because its worst-case remaining interval is ten times narrower than repeating the sum. A simulated reading of 0.35 ± 0.05 then gives a certified interval of [0.30, 0.40].
 
 ## Use as a tool from an LLM
 
@@ -15,6 +21,10 @@ request for any LLM adapter. Accept only claims bound to the exact evidence.
 The Python API can return the verified result when the model fails, and a
 SQLite job ledger records retries and feedback. See the
 [integration and evaluation guide](paper/LLM_EVALUATION.md).
+
+![Animation showing a missing primary case, a verified mirror copy, rejection of a mismatched model bound, and a fallback to the certified interval](assets/llm-recovery-walkthrough.gif)
+
+This replay uses a recorded TCLab case with injected dropout. When the primary case file is missing, the tool checks the mirror against the pinned digest and exact certificates. If the model proposes a bound that differs from the certificate, the tool returns the verified interval for the encoded model.
 
 ```bash
 inverse-witness llm-prepare mimo_data-0001-nominal-aware "What does this prove?"
@@ -54,6 +64,8 @@ python -m inverse_witness.cli verify results/my-demo/query-upper.json --max-gap 
 ```
 
 The demo solves a continuous steady heat-source inverse problem for a declared 16-cell source class. Four thermometer readings allow different sources. The next thermometer is selected before its reading is known. Files are written to a fresh directory; an existing result directory is never overwritten.
+
+![Two admissible sources explain the current thermometers; candidate next sensors are ranked by remaining ambiguity](assets/ambiguity-demo.png)
 
 **Verify a published certificate without the optimizer or scientific packages:**
 
@@ -99,6 +111,7 @@ python -m inverse_witness.experiment --output results/new-pilot --seeds 4
 python -S scripts/verify_results.py results/new-pilot
 python -m pip install -e ".[figures]"
 python scripts/make_figures.py --pilot results/new-pilot --demo results/my-demo
+python scripts/render_readme_visuals.py
 ```
 
 The declared pilot has 96 correlated query instances from 16 distinct test sources. Test sources are separate from training, tuning and calibration sources. See the run's configuration and environment record for exact versions and hashes. Running the full experiment regenerates the scientific result; checking a saved certificate is much cheaper.
